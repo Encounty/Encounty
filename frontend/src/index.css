@@ -603,6 +603,12 @@ select:not(.t-select) {
     appearance: base-select;
   }
 
+  /* A base-select no longer centers its text, so any select taller than its
+     line showed the value stuck to the top edge. */
+  select {
+    align-items: center;
+  }
+
   /* Both rules above draw their own chevron, spaced to match the left text
      padding. The generated one would be a second arrow in the same corner. */
   select::picker-icon {
