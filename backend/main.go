@@ -12,9 +12,11 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -368,6 +370,20 @@ const (
 	shutdownWatchdog = 4 * time.Second
 )
 
+// watchShutdownCommand requests a shutdown once the line "shutdown" arrives on
+// r. The Electron wrapper uses it on Windows, where a signal sent by Node ends
+// the process on the spot and the final save would never run. The end of the
+// input is not a request: a backend that re-executed itself has no stdin.
+func watchShutdownCommand(r io.Reader, quit chan<- os.Signal) {
+	scanner := bufio.NewScanner(r)
+	for scanner.Scan() {
+		if strings.TrimSpace(scanner.Text()) == "shutdown" {
+			quit <- os.Interrupt
+			return
+		}
+	}
+}
+
 // startGracefulShutdown installs signal handlers that perform an orderly
 // shutdown of the server, hotkeys, database, and state persistence.
 // The database handle is read from srv rather than captured here: a restore or
@@ -376,6 +392,9 @@ const (
 func startGracefulShutdown(srv *server.Server, hotkeyMgr hotkeys.Manager, stateMgr *state.Manager) {
 	quit := make(chan os.Signal, 2)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	if os.Getenv("ENCOUNTY_ELECTRON") == "1" {
+		go watchShutdownCommand(os.Stdin, quit)
+	}
 
 	go func() {
 		<-quit

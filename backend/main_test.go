@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/zsleyer/encounty/backend/internal/database"
@@ -193,5 +194,22 @@ func TestSweepOrphanBackgroundsSparesAFreshInstall(t *testing.T) {
 
 	if !db.HasBackground("bg_1.png") {
 		t.Error("the sweep removed an image although the database carries no state yet")
+	}
+}
+
+// TestWatchShutdownCommand verifies that only the shutdown line requests a
+// shutdown, and that a closed or empty stdin does not.
+func TestWatchShutdownCommand(t *testing.T) {
+	for input, want := range map[string]int{
+		"":                     0,
+		"noise\n":              0,
+		"noise\nshutdown\r\n":  1,
+		"shutdown\nshutdown\n": 1,
+	} {
+		quit := make(chan os.Signal, 2)
+		watchShutdownCommand(strings.NewReader(input), quit)
+		if got := len(quit); got != want {
+			t.Errorf("input %q requested %d shutdowns, want %d", input, got, want)
+		}
 	}
 }

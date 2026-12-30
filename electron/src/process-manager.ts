@@ -31,7 +31,8 @@ export class GoProcessManager extends EventEmitter {
 
     const frontendDir = this.getFrontendDistPath();
     this.process = spawn(binaryPath, ["--frontend-dir", frontendDir], {
-      stdio: ["ignore", "pipe", "pipe"],
+      // Windows needs stdin to ask for a shutdown, see requestShutdown().
+      stdio: [process.platform === "win32" ? "pipe" : "ignore", "pipe", "pipe"],
       env: {
         ...process.env,
         ENCOUNTY_ELECTRON: "1",
@@ -147,8 +148,7 @@ export class GoProcessManager extends EventEmitter {
       return;
     }
 
-    console.log("[GoProcessManager] Sending SIGTERM...");
-    this.process.kill("SIGTERM");
+    this.requestShutdown(this.process);
 
     // Wait for graceful shutdown or force kill after 5s
     await new Promise<void>((resolve) => {
@@ -167,6 +167,24 @@ export class GoProcessManager extends EventEmitter {
 
     this.process = null;
     this.removePidFile();
+  }
+
+  /**
+   * Asks the backend to save its state and exit. Windows has no SIGTERM: Node
+   * ends the process on the spot there, before the final save, so the request
+   * goes through stdin instead.
+   */
+  private requestShutdown(child: ChildProcess): void {
+    if (process.platform !== "win32" || !child.stdin) {
+      console.log("[GoProcessManager] Sending SIGTERM...");
+      child.kill("SIGTERM");
+      return;
+    }
+    console.log("[GoProcessManager] Requesting shutdown via stdin...");
+    // A backend that is already gone closes the pipe. Without a listener that
+    // error would surface as an uncaught exception.
+    child.stdin.on("error", (err) => console.warn("[GoProcessManager] stdin:", err.message));
+    child.stdin.write("shutdown\n");
   }
 
   /** Writes the backend process PID to a file for zombie detection on next launch. */
