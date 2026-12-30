@@ -2,6 +2,7 @@ import { useRef, useEffect, useMemo } from "react";
 import { useParams } from "react-router";
 import { Pokemon, OverlaySettings } from "../types";
 import { useCounterStore } from "../hooks/useCounterState";
+import { useI18n } from "../contexts/I18nContext";
 import { useSecondTick } from "../hooks/useSecondTick";
 import { textDecorationPadding } from "../utils/textStyle";
 import { formatTimer, computeTimerMs } from "../utils/timer";
@@ -60,8 +61,12 @@ function resolveActivePokemon(
   return appState.pokemon.find((p) => p.id === appState.active_id) ?? null;
 }
 
-/** Renders a placeholder when no active Pokemon is available in the overlay. */
-function renderNoDataFallback(isPreview: boolean): React.JSX.Element {
+/** Placeholder shown when no Pokemon can be resolved for the overlay. */
+function NoDataFallback({
+  isPreview,
+  noTarget,
+}: Readonly<{ isPreview: boolean; noTarget: boolean }>) {
+  const { t } = useI18n();
   if (isPreview) {
     return (
       <div
@@ -81,15 +86,26 @@ function renderNoDataFallback(isPreview: boolean): React.JSX.Element {
             letterSpacing: "0.2em",
           }}
         >
-          Kein aktives Pokémon
+          {t("dash.noActive")}
         </span>
+      </div>
+    );
+  }
+  // The universal URL shows nothing while a group or nothing at all is the
+  // hotkey target. Say so, a generic "waiting" text reads like a broken overlay.
+  if (noTarget) {
+    return (
+      <div className="overlay-page min-h-screen flex items-center justify-center bg-transparent overflow-hidden relative">
+        <p className="max-w-xl m-4 px-4 py-3 rounded-lg bg-black/80 text-white text-base text-center">
+          {t("overlay.noTarget")}
+        </p>
       </div>
     );
   }
   return (
     <div className="overlay-page min-h-screen flex items-center justify-center bg-transparent overflow-hidden relative">
       <div className="text-white/20 text-xs font-bold uppercase tracking-[0.3em] animate-pulse relative z-10">
-        Warten auf Daten...
+        {t("overlay.waiting")}
       </div>
     </div>
   );
@@ -184,7 +200,12 @@ export function Overlay({
   }, [testTrigger?.n]);
 
   if (!activePokemon || !settings) {
-    return renderNoDataFallback(!!previewSettings);
+    return (
+      <NoDataFallback
+        isPreview={!!previewSettings}
+        noTarget={!!appState && !overlayPokemonId && !activePokemon}
+      />
+    );
   }
 
   const {

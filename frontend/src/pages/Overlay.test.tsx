@@ -23,6 +23,13 @@ describe("Overlay", () => {
     expect(screen.getByText("Warten auf Daten...")).toBeInTheDocument();
   });
 
+  it("explains the missing target when no pokemon is the hotkey target", () => {
+    useCounterStore.setState({ appState: { ...makeAppState(), active_id: "" } });
+    render(<Overlay />);
+    expect(screen.getByText(/Kein Pokémon als aktives Ziel/)).toBeInTheDocument();
+    expect(screen.queryByText("Warten auf Daten...")).not.toBeInTheDocument();
+  });
+
   it("renders the active pokemon name from store", () => {
     render(<Overlay />);
     expect(screen.getByText("Bisasam")).toBeInTheDocument();

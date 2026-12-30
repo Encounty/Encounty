@@ -352,6 +352,8 @@
   "overlay.animFadeIn": "Fade In",
   "overlay.animSlideIn": "Slide In",
   "overlay.selectPokemon": "Select a Pokémon as target to see its overlay URL.",
+  "overlay.waiting": "Waiting for data...",
+  "overlay.noTarget": "No Pokémon is set as the active target. Pick one in Encounty under Hotkeys, \"Global hotkeys act on\".",
   "settings.dataLocationChange": "Change",
   "settings.dbPathTitle": "Database location",
   "settings.dbPathDesc": "Where Encounty keeps its SQLite database. Caches, backgrounds and template files stay in the config folder.",

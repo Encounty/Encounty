@@ -352,6 +352,8 @@
   "overlay.animFadeIn": "フェードイン",
   "overlay.animSlideIn": "スライドイン",
   "overlay.selectPokemon": "ポケモンをターゲットとして選択すると、Overlay URLが表示されます。",
+  "overlay.waiting": "データを待っています...",
+  "overlay.noTarget": "アクティブなターゲットのポケモンが設定されていません。EncountyのHotkeysにある「グローバルHotkeyの対象」で選択してください。",
   "settings.dataLocationChange": "変更",
   "settings.dbPathTitle": "データベースの保存場所",
   "settings.dbPathDesc": "EncountyがSQLiteデータベースを保存する場所です。キャッシュ、背景、テンプレートファイルは設定フォルダーに残ります。",

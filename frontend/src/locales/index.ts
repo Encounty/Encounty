@@ -34,6 +34,23 @@ const saved = typeof localStorage === "undefined" ? null : localStorage.getItem(
 const validLocales = LOCALES.map((l) => l.code);
 const fallbackLng = "de";
 
+/**
+ * Picks the start language. The setting lives in the app's own localStorage, so
+ * an overlay opened in OBS or an external browser never sees it. Overlay routes
+ * therefore follow the browser language instead of dropping to German.
+ */
+export function initialLocale(
+  savedLocale: string | null,
+  pathname: string,
+  browserLanguage: string,
+): Locale {
+  const isLocale = (l: string | null): l is Locale => validLocales.includes(l as Locale);
+  if (isLocale(savedLocale)) return savedLocale;
+  if (!/^\/overlay(\/|$)/.test(pathname)) return fallbackLng;
+  const browserLocale = browserLanguage.slice(0, 2).toLowerCase();
+  return isLocale(browserLocale) ? browserLocale : "en";
+}
+
 i18n.use(initReactI18next).init({
   resources: {
     de: { translation: de },
@@ -44,7 +61,11 @@ i18n.use(initReactI18next).init({
     pt: { translation: pt },
     ja: { translation: ja },
   },
-  lng: saved && validLocales.includes(saved as Locale) ? saved : fallbackLng,
+  lng: initialLocale(
+    saved,
+    globalThis.location?.pathname ?? "",
+    globalThis.navigator?.language ?? "",
+  ),
   fallbackLng,
   keySeparator: false,
   nsSeparator: false,
