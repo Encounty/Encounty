@@ -123,6 +123,11 @@ func main() {
 		slog.Error("Server error", "error", err)
 		os.Exit(1)
 	}
+
+	// Start returns as soon as the shutdown begins. Returning from main here
+	// would end the process before the final save, so wait for the shutdown
+	// goroutine, which always exits the process itself.
+	select {}
 }
 
 // initStateAndDB creates the state manager, opens the database, runs
