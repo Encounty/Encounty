@@ -12,6 +12,7 @@ var schemaV2 = []string{
 	`CREATE TABLE IF NOT EXISTS app_config (
 		id               INTEGER PRIMARY KEY CHECK (id = 1),
 		active_id        TEXT    NOT NULL DEFAULT '',
+		active_group_id  TEXT    NOT NULL DEFAULT '',
 		license_accepted INTEGER NOT NULL DEFAULT 0,
 		data_path        TEXT    NOT NULL DEFAULT '',
 		updated_at       TEXT    NOT NULL DEFAULT ''

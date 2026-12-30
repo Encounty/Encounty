@@ -1753,3 +1753,38 @@ func TestMigration64RelativizesSpriteURLs(t *testing.T) {
 		t.Errorf("phase target sprite_url = %q, want %q", target, "/api/pokemon/p1/sprite?v=17")
 	}
 }
+
+// TestActiveGroupIDSurvivesUpgradeAndReload upgrades an app_config table from
+// before the column existed and verifies a group target is kept across a save.
+func TestActiveGroupIDSurvivesUpgradeAndReload(t *testing.T) {
+	d := openInternalTestDB(t)
+	for _, q := range []string{
+		`ALTER TABLE app_config DROP COLUMN active_group_id`,
+		`INSERT INTO app_config (id, active_id, license_accepted) VALUES (1, 'p1', 1)`,
+	} {
+		if _, err := d.db.Exec(q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	runMigrationTx(t, d.db, migrateAddActiveGroupID)
+	runMigrationTx(t, d.db, migrateAddActiveGroupID)
+
+	st, err := d.LoadFullState()
+	if err != nil {
+		t.Fatalf("LoadFullState: %v", err)
+	}
+	if st.ActiveID != "p1" || st.ActiveGroupID != "" || !st.LicenseAccepted {
+		t.Fatalf("upgraded config = (%q, %q, %v), want (p1, empty, true)", st.ActiveID, st.ActiveGroupID, st.LicenseAccepted)
+	}
+
+	st.ActiveID, st.ActiveGroupID = "", "g1"
+	if err := d.SaveFullState(st); err != nil {
+		t.Fatalf("SaveFullState: %v", err)
+	}
+	if st, err = d.LoadFullState(); err != nil {
+		t.Fatalf("reload: %v", err)
+	}
+	if st.ActiveGroupID != "g1" {
+		t.Errorf("ActiveGroupID = %q after reload, want g1", st.ActiveGroupID)
+	}
+}

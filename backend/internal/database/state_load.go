@@ -27,10 +27,10 @@ func (d *DB) HasState() bool {
 // Returns nil (without error) when no app_config row exists yet.
 func (d *DB) LoadFullState() (*state.AppState, error) {
 	// 1. Check for app_config row.
-	var activeID string
+	var activeID, activeGroupID string
 	var licenseAccepted int
-	err := d.db.QueryRow(`SELECT active_id, license_accepted FROM app_config WHERE id = 1`).
-		Scan(&activeID, &licenseAccepted)
+	err := d.db.QueryRow(`SELECT active_id, active_group_id, license_accepted FROM app_config WHERE id = 1`).
+		Scan(&activeID, &activeGroupID, &licenseAccepted)
 	if err == sql.ErrNoRows {
 		return nil, nil
 	}
@@ -40,6 +40,7 @@ func (d *DB) LoadFullState() (*state.AppState, error) {
 
 	st := &state.AppState{
 		ActiveID:        activeID,
+		ActiveGroupID:   activeGroupID,
 		LicenseAccepted: licenseAccepted != 0,
 		Pokemon:         []state.Pokemon{},
 		Sessions:        []state.Session{},

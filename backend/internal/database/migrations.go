@@ -359,6 +359,11 @@ var migrations = []migration{
 		description: "split the per-entry hotkey column into one per counter action",
 		fn:          migrateSplitEntryHotkeys,
 	},
+	{
+		version:     69,
+		description: "add active_group_id column to app_config",
+		fn:          migrateAddActiveGroupID,
+	},
 }
 
 // migrateAddLivingDex adds the per-Pokédex living_dex flag. It defaults to off
@@ -1452,6 +1457,21 @@ func migrateRelativeSpriteURLs(tx *sql.Tx) error {
 			   OR sprite_url LIKE 'https://%%/api/pokemon/%%'`, table)); err != nil {
 			return fmt.Errorf("relativize %s sprite urls: %w", table, err)
 		}
+	}
+	return nil
+}
+
+// migrateAddActiveGroupID adds the group that is the global hotkey target. Only
+// active_id was stored before, so a group target was gone after a restart and
+// left the app with no target at all. Fresh databases already carry the column
+// from the baseline schema.
+func migrateAddActiveGroupID(tx *sql.Tx) error {
+	exists, err := columnExists(tx, "app_config", "active_group_id")
+	if err != nil || exists {
+		return err
+	}
+	if _, err := tx.Exec(`ALTER TABLE app_config ADD COLUMN active_group_id TEXT NOT NULL DEFAULT ''`); err != nil {
+		return fmt.Errorf("add app_config.active_group_id: %w", err)
 	}
 	return nil
 }

@@ -26,13 +26,14 @@ func (d *DB) SaveFullState(st *state.AppState) error {
 
 	// ── 1. app_config (singleton) ───────────────────────────────────────
 	if _, err := tx.Exec(`
-		INSERT INTO app_config (id, active_id, license_accepted, updated_at)
-		VALUES (1, ?, ?, ?)
+		INSERT INTO app_config (id, active_id, active_group_id, license_accepted, updated_at)
+		VALUES (1, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			active_id        = excluded.active_id,
+			active_group_id  = excluded.active_group_id,
 			license_accepted = excluded.license_accepted,
 			updated_at       = excluded.updated_at`,
-		st.ActiveID, boolToInt(st.LicenseAccepted), now,
+		st.ActiveID, st.ActiveGroupID, boolToInt(st.LicenseAccepted), now,
 	); err != nil {
 		return fmt.Errorf("upsert app_config: %w", err)
 	}

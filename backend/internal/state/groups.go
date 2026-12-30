@@ -93,6 +93,11 @@ func (m *Manager) DeleteGroup(id string) bool {
 					m.state.Pokemon[j].GroupID = ""
 				}
 			}
+			// A deleted group must not stay the hotkey target: the id would be
+			// persisted and block every fallback to a single hunt.
+			if m.state.ActiveGroupID == id {
+				m.state.ActiveGroupID = ""
+			}
 			m.markDirty()
 			return true
 		}

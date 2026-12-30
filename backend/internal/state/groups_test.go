@@ -289,3 +289,33 @@ func equalStrings(a, b []string) bool {
 	}
 	return true
 }
+
+// TestDeleteGroupReleasesTarget verifies that a deleted group does not stay
+// behind as the hotkey target.
+func TestDeleteGroupReleasesTarget(t *testing.T) {
+	m := NewManager(t.TempDir())
+	g, _ := m.CreateGroup("Hunts", "")
+	m.SetActiveGroup(g.ID)
+
+	m.DeleteGroup(g.ID)
+
+	if got := m.GetActiveGroupID(); got != "" {
+		t.Errorf("ActiveGroupID = %q, want cleared after DeleteGroup", got)
+	}
+}
+
+// TestNextPokemonReleasesGroupTarget verifies that cycling to a single hunt
+// takes the target away from the group instead of leaving both set.
+func TestNextPokemonReleasesGroupTarget(t *testing.T) {
+	m := NewManager(t.TempDir())
+	m.AddPokemon(makePokemon("p1", "Pikachu"))
+	g, _ := m.CreateGroup("Hunts", "")
+	m.SetActiveGroup(g.ID)
+
+	m.NextPokemon()
+
+	st := m.GetState()
+	if st.ActiveID != "p1" || st.ActiveGroupID != "" {
+		t.Errorf("target = (%q, %q), want only p1", st.ActiveID, st.ActiveGroupID)
+	}
+}

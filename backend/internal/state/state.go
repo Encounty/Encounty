@@ -804,7 +804,8 @@ func (m *Manager) UncompletePokemon(id string) bool {
 }
 
 // NextPokemon advances the active Pokémon to the next entry in the list,
-// wrapping around at the end. No-ops when the list is empty.
+// wrapping around at the end. A group target is released, since a group and a
+// single hunt are mutually exclusive targets. No-ops when the list is empty.
 func (m *Manager) NextPokemon() {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -819,6 +820,7 @@ func (m *Manager) NextPokemon() {
 		}
 	}
 	m.state.ActiveID = m.state.Pokemon[idx].ID
+	m.state.ActiveGroupID = ""
 	for i := range m.state.Pokemon {
 		m.state.Pokemon[i].IsActive = m.state.Pokemon[i].ID == m.state.ActiveID
 	}
