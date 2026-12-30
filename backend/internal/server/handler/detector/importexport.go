@@ -161,6 +161,7 @@ func (h *handler) copyTemplatesFromSource(targetID string, srcTemplates []state.
 			PollIntervalMs:   srcTmpl.PollIntervalMs,
 			MinPollMs:        srcTmpl.MinPollMs,
 			MaxPollMs:        srcTmpl.MaxPollMs,
+			HysteresisMode:   srcTmpl.HysteresisMode,
 		}
 		copy(newTmpl.Regions, srcTmpl.Regions)
 
@@ -211,6 +212,7 @@ func (h *handler) handleExportTemplates(w http.ResponseWriter, r *http.Request, 
 		PollIntervalMs   *int     `json:"poll_interval_ms,omitempty"`
 		MinPollMs        *int     `json:"min_poll_ms,omitempty"`
 		MaxPollMs        *int     `json:"max_poll_ms,omitempty"`
+		HysteresisMode   *string  `json:"hysteresis_mode,omitempty"`
 	}
 
 	db := h.deps.DetectorDB()
@@ -238,6 +240,7 @@ func (h *handler) handleExportTemplates(w http.ResponseWriter, r *http.Request, 
 			PollIntervalMs:   tmpl.PollIntervalMs,
 			MinPollMs:        tmpl.MinPollMs,
 			MaxPollMs:        tmpl.MaxPollMs,
+			HysteresisMode:   tmpl.HysteresisMode,
 		})
 		pngDataList = append(pngDataList, data)
 	}
@@ -279,6 +282,7 @@ type templateImportMeta struct {
 	PollIntervalMs   *int     `json:"poll_interval_ms,omitempty"`
 	MinPollMs        *int     `json:"min_poll_ms,omitempty"`
 	MaxPollMs        *int     `json:"max_poll_ms,omitempty"`
+	HysteresisMode   *string  `json:"hysteresis_mode,omitempty"`
 }
 
 // handleImportTemplatesFile imports templates from an uploaded ZIP file.
@@ -432,6 +436,11 @@ func (h *handler) importTemplatesFromMeta(pokemonID string, metadata []templateI
 		if name == "" {
 			name = fmt.Sprintf("Template %d", sortOrder+1)
 		}
+		// The file may be hand-edited: an unknown mode falls back to the default
+		// instead of reaching the detection engine.
+		if validateHysteresisMode(meta.HysteresisMode) != nil {
+			meta.HysteresisMode = nil
+		}
 		newTmpl := state.DetectorTemplate{
 			Name:             name,
 			Regions:          meta.Regions,
@@ -443,6 +452,7 @@ func (h *handler) importTemplatesFromMeta(pokemonID string, metadata []templateI
 			PollIntervalMs:   meta.PollIntervalMs,
 			MinPollMs:        meta.MinPollMs,
 			MaxPollMs:        meta.MaxPollMs,
+			HysteresisMode:   meta.HysteresisMode,
 		}
 		if err := h.storeTemplateImage(pokemonID, pngBytes, sortOrder, &newTmpl); err != nil {
 			continue
