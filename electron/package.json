@@ -23,7 +23,7 @@
     "electron-updater": "^6.8.11"
   },
   "resolutions": {
-    "js-yaml": "4.3.2",
+    "js-yaml": "4.3.3",
     "tar": "8.2.3",
     "**/app-builder-lib/minimatch": "11.0.31",
     "**/@electron/universal/minimatch": "11.0.31",
