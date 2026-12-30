@@ -1461,3 +1461,53 @@ describe("DetectionLoop region hysteresis mode", () => {
     loop.stop();
   });
 });
+
+describe("DetectionLoop with templates that count differently", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    globalThis.fetch = vi.fn().mockResolvedValue({ ok: true });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** Run one match won by the second template and return what was sent and used. */
+  async function runMatch(countPerMatch?: number) {
+    let exitThreshold = 0;
+    const detector: Detector = {
+      loadTemplate: () => null,
+      detect: async (_source, _templates, config) => {
+        exitThreshold = config.precision;
+        return { bestScore: 0.95, frameDelta: 0.5, templateIndex: 1 };
+      },
+      destroy: () => {},
+    };
+    const loop = new DetectionLoop("poke-1", detector);
+    const base = { width: 1, height: 1, regions: [] };
+    loop.loadTemplates([
+      { ...base, dbId: 11 },
+      { ...base, dbId: 22, countPerMatch },
+    ] as unknown as Parameters<DetectionLoop["loadTemplates"]>[0]);
+    const video = createMockVideo();
+    loop.start(() => video);
+    await tickLoop();
+    loop.stop();
+    const call = vi
+      .mocked(globalThis.fetch)
+      .mock.calls.find(([url]) => String(url).includes("/match"));
+    return { exitThreshold, body: JSON.parse(String(call?.[1]?.body)) as unknown };
+  }
+
+  it("reports the winning template and compares every template", async () => {
+    const { exitThreshold, body } = await runMatch(2);
+    expect(body).toMatchObject({ template_db_id: 22 });
+    expect(exitThreshold).toBe(Infinity);
+  });
+
+  it("keeps the early exit when no template sets its own count", async () => {
+    const { exitThreshold } = await runMatch();
+    expect(exitThreshold).toBeLessThan(1);
+  });
+});

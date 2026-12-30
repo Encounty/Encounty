@@ -62,6 +62,19 @@ func validateHysteresisMode(mode *string) error {
 	}
 }
 
+// maxCountPerMatch bounds count_per_match. The largest real case is a horde of
+// five, the rest is headroom.
+const maxCountPerMatch = 100
+
+// validateCountPerMatch checks how many encounters one match adds. nil is valid
+// and means the hunt's own step.
+func validateCountPerMatch(count *int) error {
+	if count != nil && (*count < 1 || *count > maxCountPerMatch) {
+		return fmt.Errorf("count_per_match (%d) must be between 1 and %d", *count, maxCountPerMatch)
+	}
+	return nil
+}
+
 // templateUploadResponse returns the new template's index and DB ID.
 type templateUploadResponse struct {
 	Index        int   `json:"index"`
@@ -186,11 +199,15 @@ type templatePatchRequest struct {
 	MinPollMs        *int     `json:"min_poll_ms,omitempty"`
 	MaxPollMs        *int     `json:"max_poll_ms,omitempty"`
 	HysteresisMode   *string  `json:"hysteresis_mode,omitempty"`
+	CountPerMatch    *int     `json:"count_per_match,omitempty"`
+	// KeepOthers leaves the other templates active when this one is enabled,
+	// so several can be watched at once. Only read together with Enabled.
+	KeepOthers bool `json:"keep_others,omitempty"`
 }
 
 // handleTemplatePatch updates the regions, enabled flag, and/or name for an existing template.
 // When enabling a template, all other templates for the same Pokemon are disabled
-// to enforce single-active semantics.
+// unless the request sets keep_others.
 // PATCH /api/detector/{id}/template/{n}
 //
 // @Summary      Update a detector template
@@ -222,6 +239,10 @@ func (h *handler) handleTemplatePatch(w http.ResponseWriter, r *http.Request, id
 		return
 	}
 	if err := validateHysteresisMode(body.HysteresisMode); err != nil {
+		httputil.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := validateCountPerMatch(body.CountPerMatch); err != nil {
 		httputil.WriteError(w, http.StatusBadRequest, err.Error())
 		return
 	}
@@ -271,10 +292,14 @@ func (h *handler) handleTemplatePatch(w http.ResponseWriter, r *http.Request, id
 	if _, ok := presence["hysteresis_mode"]; ok {
 		cfg2.Templates[n].HysteresisMode = body.HysteresisMode
 	}
+	if _, ok := presence["count_per_match"]; ok {
+		cfg2.Templates[n].CountPerMatch = body.CountPerMatch
+	}
 	if body.Enabled != nil {
 		cfg2.Templates[n].Enabled = body.Enabled
-		// Enforce single-active: when enabling a template, disable all others.
-		if *body.Enabled {
+		// Picking a template replaces the active one unless the user asked to
+		// watch it alongside the others.
+		if *body.Enabled && !body.KeepOthers {
 			f := false
 			for i := range cfg2.Templates {
 				if i != n {

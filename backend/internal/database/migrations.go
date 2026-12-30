@@ -364,6 +364,11 @@ var migrations = []migration{
 		description: "add active_group_id column to app_config",
 		fn:          migrateAddActiveGroupID,
 	},
+	{
+		version:     70,
+		description: "add count_per_match column to detector_templates",
+		fn:          migrateAddTemplateCountPerMatch,
+	},
 }
 
 // migrateAddLivingDex adds the per-Pokédex living_dex flag. It defaults to off
@@ -708,6 +713,14 @@ func migrateAddCaptureResolutions(tx *sql.Tx) error {
 // is ignored because the column may already exist on fresh databases.
 func migrateAddTemplateHysteresisMode(tx *sql.Tx) error {
 	_, _ = tx.Exec(`ALTER TABLE detector_templates ADD COLUMN hysteresis_mode TEXT`)
+	return nil
+}
+
+// migrateAddTemplateCountPerMatch adds the nullable count_per_match column to
+// detector_templates. NULL means a match counts the hunt's own step. The ALTER
+// TABLE error is ignored because fresh databases already carry the column.
+func migrateAddTemplateCountPerMatch(tx *sql.Tx) error {
+	_, _ = tx.Exec(`ALTER TABLE detector_templates ADD COLUMN count_per_match INTEGER`)
 	return nil
 }
 

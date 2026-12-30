@@ -262,6 +262,8 @@ export interface DetectorTemplate {
    * changes constantly.
    */
   hysteresis_mode?: "score" | "region";
+  /** Encounters one match of this template adds. Null or absent means the hunt's step. */
+  count_per_match?: number | null;
 }
 
 /** Per-template stability calibration persisted with the template. */

@@ -21,6 +21,14 @@ import { recordEncounter } from "../utils/supportPrompt";
 // `pokemon_completed` event is missed (e.g. late join, dropped message).
 const completedPokemonIds = new Set<string>();
 
+/** Payload of `encounter_added`. */
+interface EncounterAddedPayload {
+  pokemon_id: string;
+  count: number;
+  /** Encounters added, sent when it can differ from the hunt's step. */
+  delta?: number;
+}
+
 /**
  * useWSMessageHandler returns the callback that AppShell hands to useWebSocket.
  *
@@ -44,7 +52,7 @@ export function useWSMessageHandler(): (msg: WSMessage) => void {
       if (msg.type === "state_update") {
         handleStateUpdate(msg.payload as AppState);
       } else if (msg.type === "encounter_added") {
-        handleEncounterAdded(msg.payload as { pokemon_id: string; count: number });
+        handleEncounterAdded(msg.payload as EncounterAddedPayload);
       } else if (msg.type === "encounter_removed") {
         const rmPayload = msg.payload as { pokemon_id: string; count: number };
         const rmStep = appState?.pokemon.find((x) => x.id === rmPayload.pokemon_id)?.step;
@@ -214,7 +222,7 @@ export function useWSMessageHandler(): (msg: WSMessage) => void {
     }
   }
 
-  function handleEncounterAdded(p: { pokemon_id: string; count: number }) {
+  function handleEncounterAdded(p: EncounterAddedPayload) {
     // Count only genuine encounters (hotkey / detector) toward the support
     // nudge. Manual "set encounters" broadcasts `encounter_set`, which never
     // reaches this handler, so it is naturally excluded.
@@ -222,7 +230,7 @@ export function useWSMessageHandler(): (msg: WSMessage) => void {
     flashPokemon(p.pokemon_id);
     const step = appState?.pokemon.find((x) => x.id === p.pokemon_id)?.step;
     const effectiveStep = step && step > 0 ? step : 1;
-    handleEncounterToast(p, `+${effectiveStep}`);
+    handleEncounterToast(p, `+${p.delta ?? effectiveStep}`);
   }
 
   function handleEncounterToast(p: { pokemon_id: string; count: number }, badge?: string) {

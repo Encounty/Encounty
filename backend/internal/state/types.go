@@ -308,6 +308,9 @@ type DetectorTemplate struct {
 	// only when it actually changes (for 3D games). The backend only validates
 	// and persists this value; the frontend detection engine owns the semantics.
 	HysteresisMode *string `json:"hysteresis_mode,omitempty"`
+	// CountPerMatch is how many encounters one match of this template adds,
+	// so a double battle can count as two. nil means the hunt's own step.
+	CountPerMatch *int `json:"count_per_match,omitempty"`
 }
 
 // DetectorRect defines a rectangular screen region in absolute pixel coordinates.

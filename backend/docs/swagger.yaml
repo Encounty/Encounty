@@ -170,6 +170,11 @@ components:
           type: string
         score:
           type: number
+        template_db_id:
+          description: |-
+            TemplateDBID names the template that matched. How much a match counts is
+            read from its stored settings, not from the request.
+          type: integer
       type: object
     detector.matchSubmitResponse:
       properties:
@@ -197,12 +202,19 @@ components:
           type: integer
         cooldown_sec:
           type: integer
+        count_per_match:
+          type: integer
         enabled:
           type: boolean
         hysteresis_factor:
           type: number
         hysteresis_mode:
           type: string
+        keep_others:
+          description: |-
+            KeepOthers leaves the other templates active when this one is enabled,
+            so several can be watched at once. Only read together with Enabled.
+          type: boolean
         max_poll_ms:
           type: integer
         min_poll_ms:
@@ -814,6 +826,11 @@ components:
           description: |-
             CooldownSec is this template's own minimum seconds between counts.
             nil falls back to a hardcoded default.
+          type: integer
+        count_per_match:
+          description: |-
+            CountPerMatch is how many encounters one match of this template adds,
+            so a double battle can count as two. nil means the hunt's own step.
           type: integer
         enabled:
           description: nil = true (backward compat)

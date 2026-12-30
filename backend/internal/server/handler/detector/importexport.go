@@ -162,6 +162,7 @@ func (h *handler) copyTemplatesFromSource(targetID string, srcTemplates []state.
 			MinPollMs:        srcTmpl.MinPollMs,
 			MaxPollMs:        srcTmpl.MaxPollMs,
 			HysteresisMode:   srcTmpl.HysteresisMode,
+			CountPerMatch:    srcTmpl.CountPerMatch,
 		}
 		copy(newTmpl.Regions, srcTmpl.Regions)
 
@@ -213,6 +214,7 @@ func (h *handler) handleExportTemplates(w http.ResponseWriter, r *http.Request, 
 		MinPollMs        *int     `json:"min_poll_ms,omitempty"`
 		MaxPollMs        *int     `json:"max_poll_ms,omitempty"`
 		HysteresisMode   *string  `json:"hysteresis_mode,omitempty"`
+		CountPerMatch    *int     `json:"count_per_match,omitempty"`
 	}
 
 	db := h.deps.DetectorDB()
@@ -241,6 +243,7 @@ func (h *handler) handleExportTemplates(w http.ResponseWriter, r *http.Request, 
 			MinPollMs:        tmpl.MinPollMs,
 			MaxPollMs:        tmpl.MaxPollMs,
 			HysteresisMode:   tmpl.HysteresisMode,
+			CountPerMatch:    tmpl.CountPerMatch,
 		})
 		pngDataList = append(pngDataList, data)
 	}
@@ -283,6 +286,7 @@ type templateImportMeta struct {
 	MinPollMs        *int     `json:"min_poll_ms,omitempty"`
 	MaxPollMs        *int     `json:"max_poll_ms,omitempty"`
 	HysteresisMode   *string  `json:"hysteresis_mode,omitempty"`
+	CountPerMatch    *int     `json:"count_per_match,omitempty"`
 }
 
 // handleImportTemplatesFile imports templates from an uploaded ZIP file.
@@ -436,10 +440,13 @@ func (h *handler) importTemplatesFromMeta(pokemonID string, metadata []templateI
 		if name == "" {
 			name = fmt.Sprintf("Template %d", sortOrder+1)
 		}
-		// The file may be hand-edited: an unknown mode falls back to the default
-		// instead of reaching the detection engine.
+		// The file may be hand-edited: an invalid value falls back to the default
+		// instead of reaching the counter or the detection engine.
 		if validateHysteresisMode(meta.HysteresisMode) != nil {
 			meta.HysteresisMode = nil
+		}
+		if validateCountPerMatch(meta.CountPerMatch) != nil {
+			meta.CountPerMatch = nil
 		}
 		newTmpl := state.DetectorTemplate{
 			Name:             name,
@@ -453,6 +460,7 @@ func (h *handler) importTemplatesFromMeta(pokemonID string, metadata []templateI
 			MinPollMs:        meta.MinPollMs,
 			MaxPollMs:        meta.MaxPollMs,
 			HysteresisMode:   meta.HysteresisMode,
+			CountPerMatch:    meta.CountPerMatch,
 		}
 		if err := h.storeTemplateImage(pokemonID, pngBytes, sortOrder, &newTmpl); err != nil {
 			continue

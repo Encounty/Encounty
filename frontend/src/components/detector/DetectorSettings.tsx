@@ -62,6 +62,7 @@ export type TemplateSettingsPatch = Partial<
     | "poll_interval_ms"
     | "min_poll_ms"
     | "max_poll_ms"
+    | "count_per_match"
   >
 >;
 
@@ -125,6 +126,30 @@ export function DetectorSettings({
           name: template?.name || t("detector.unnamedTemplate"),
         })}
       </p>
+
+      {/* Encounters per match */}
+      <div>
+        <label htmlFor="det-count" className="block text-xs 2xl:text-sm text-text-muted mb-1">
+          {t("detector.countPerMatch")}
+        </label>
+        <input
+          id="det-count"
+          type="number"
+          min={1}
+          max={100}
+          value={template?.count_per_match ?? ""}
+          placeholder={t("detector.countPerMatchDefault")}
+          aria-describedby="det-count-desc"
+          onChange={(e) => {
+            const n = Number.parseInt(e.target.value, 10);
+            onUpdate({ count_per_match: n > 0 ? Math.min(n, 100) : null });
+          }}
+          className="w-full bg-bg-primary border border-border-input rounded-md px-2 py-1 text-sm text-text-primary outline-none focus:border-accent-blue/50"
+        />
+        <p id="det-count-desc" className="text-[11px] leading-relaxed text-text-muted mt-0.5">
+          {t("detector.countPerMatchDesc")}
+        </p>
+      </div>
 
       {/* Precision slider */}
       <div>

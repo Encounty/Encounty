@@ -206,8 +206,8 @@ func TestMigrationVersion(t *testing.T) {
 		t.Errorf("MigrationVersion = %d, want > 0", v)
 	}
 	// Should match the last migration in the list.
-	if v != 69 {
-		t.Errorf("MigrationVersion = %d, want 69", v)
+	if v != 70 {
+		t.Errorf("MigrationVersion = %d, want 70", v)
 	}
 }
 

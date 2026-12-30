@@ -9,15 +9,21 @@ package state
 // Step defaults to 1 when not set.
 // Returns the new count and true, or (0, false) if not found.
 func (m *Manager) Increment(id string) (int, bool) {
+	return m.IncrementBy(id, 0)
+}
+
+// IncrementBy adds amount encounters to the Pokémon with the given id. An
+// amount of zero or less means the hunt's own step.
+// Returns the new count and true, or (0, false) if not found.
+func (m *Manager) IncrementBy(id string, amount int) (int, bool) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	for i := range m.state.Pokemon {
 		if m.state.Pokemon[i].ID == id {
-			step := m.state.Pokemon[i].Step
-			if step <= 0 {
-				step = 1
+			if amount <= 0 {
+				amount = max(m.state.Pokemon[i].Step, 1)
 			}
-			m.state.Pokemon[i].Encounters += step
+			m.state.Pokemon[i].Encounters += amount
 			count := m.state.Pokemon[i].Encounters
 			m.markCounterDirty(id)
 			return count, true

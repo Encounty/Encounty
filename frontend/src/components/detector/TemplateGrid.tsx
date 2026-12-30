@@ -4,7 +4,7 @@
  * Shows every stored template as a selectable card with its radio indicator,
  * thumbnail and hover actions, or the empty-state hint when there are none.
  */
-import { AlertTriangle, Pencil, X } from "lucide-react";
+import { AlertTriangle, Minus, Pencil, Plus, X } from "lucide-react";
 import { DetectorTemplate } from "../../types";
 import { apiUrl } from "../../utils/api";
 
@@ -23,14 +23,23 @@ export function TemplateGrid({
   pokemonId: string;
   isRunning: boolean;
   onEditTemplate: (index: number) => void;
-  onToggleTemplate: (index: number) => void;
+  /** Activates (alone or next to the others) or deactivates a template. */
+  onToggleTemplate: (index: number, enabled?: boolean, keepOthers?: boolean) => void;
   /** Opens the delete confirmation for one template. */
   onRequestDelete: (target: { index: number; name: string }) => void;
   t: (k: string) => string;
 }>) {
+  const activeCount = templates.filter((tmpl) => tmpl.enabled !== false).length;
   return templates.length > 0 ? (
     <div className="grid grid-cols-2 gap-2">
       {templates.map((tmpl, index) => {
+        const isActive = tmpl.enabled !== false;
+        // The last active template stays on: switching it off would leave the
+        // hunt without anything to detect.
+        const canToggleExtra = tmpl.regions.length > 0 && activeCount > (isActive ? 1 : 0);
+        const extraLabel = t(
+          isActive ? "detector.deactivateTemplate" : "detector.alsoActivateTemplate",
+        );
         const isDimmed = tmpl.regions.length === 0 || tmpl.enabled === false;
         return (
           <div
@@ -104,16 +113,36 @@ export function TemplateGrid({
               </div>
 
               {/* Template name, read-only display */}
-              <div className="px-1.5 py-0.5 bg-bg-primary">
-                <span className="block text-[10px] text-text-secondary truncate">
+              <div className="flex items-center gap-1 px-1.5 py-0.5 bg-bg-primary">
+                <span className="flex-1 min-w-0 text-[10px] text-text-secondary truncate">
                   {tmpl.name || `Template ${index + 1}`}
                 </span>
+                {tmpl.count_per_match != null && (
+                  <span className="text-[10px] font-semibold text-text-primary">
+                    +{tmpl.count_per_match}
+                  </span>
+                )}
               </div>
             </button>
 
             {/* Hover overlay with edit/delete buttons, hidden while detection is running */}
             {!isRunning && (
-              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 pointer-events-none">
+              <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100 transition-opacity flex items-center justify-center gap-2 pointer-events-none">
+                {canToggleExtra && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleTemplate(index, !isActive, true)}
+                    className="p-1.5 rounded-sm bg-white/20 text-white hover:bg-accent-blue transition-colors pointer-events-auto"
+                    title={extraLabel}
+                    aria-label={extraLabel}
+                  >
+                    {isActive ? (
+                      <Minus className="w-3.5 h-3.5" />
+                    ) : (
+                      <Plus className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => onEditTemplate(index)}

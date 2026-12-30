@@ -44,6 +44,7 @@ export function draftFromTemplate(tmpl: DetectorTemplate | null): Required<Templ
     poll_interval_ms: tmpl?.poll_interval_ms ?? DEFAULT_POLL_MS,
     min_poll_ms: tmpl?.min_poll_ms ?? MIN_POLL_MS,
     max_poll_ms: tmpl?.max_poll_ms ?? MAX_POLL_MS,
+    count_per_match: tmpl?.count_per_match ?? null,
   };
 }
 

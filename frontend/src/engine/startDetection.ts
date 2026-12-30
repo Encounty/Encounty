@@ -179,6 +179,8 @@ async function loadOneTemplate(
     templateData.minPollMs = tmpl.min_poll_ms;
     templateData.maxPollMs = tmpl.max_poll_ms;
     templateData.hysteresisMode = tmpl.hysteresis_mode;
+    templateData.dbId = tmpl.template_db_id;
+    templateData.countPerMatch = tmpl.count_per_match ?? undefined;
     return templateData;
   } catch {
     return null;

@@ -148,13 +148,17 @@ export function DetectorPanel({
     () => pokemon.detector_config?.templates ?? [],
     [pokemon.detector_config?.templates],
   );
-  // The active template (single-active semantics: at most one is enabled at
-  // a time via the "Aktives Template festlegen" toggle) owns every detection
-  // setting shown in the Einstellungen tab, there is no hunt-level default.
-  const activeTemplateIndex = useMemo(
-    () => templates.findIndex((tmpl) => tmpl.enabled !== false),
+  // Usually one template is active, but more can be watched at once. The
+  // settings tab edits one of them: the one picked there, else the first.
+  // Every detection setting belongs to a template, there is no hunt default.
+  const activeTemplates = useMemo(
+    () => templates.map((tmpl, index) => ({ tmpl, index })).filter((e) => e.tmpl.enabled !== false),
     [templates],
   );
+  const [pickedTemplateId, setPickedTemplateId] = useState<number>();
+  const activeTemplateIndex =
+    (activeTemplates.find((e) => e.tmpl.template_db_id === pickedTemplateId) ?? activeTemplates[0])
+      ?.index ?? -1;
   const activeTemplate = activeTemplateIndex >= 0 ? templates[activeTemplateIndex] : null;
 
   // Draft of the active template's detection settings, edited in the
@@ -417,11 +421,15 @@ export function DetectorPanel({
     }
   };
 
-  /** Activate the clicked template (backend disables all others). */
-  const handleToggleTemplate = async (index: number) => {
+  /**
+   * Activate or deactivate a template. Activating replaces the active ones
+   * unless keepOthers is set.
+   */
+  const handleToggleTemplate = async (index: number, enabled = true, keepOthers = false) => {
     try {
       const res = await patchWithRetry(apiUrl(`/api/detector/${pokemon.id}/template/${index}`), {
-        enabled: true,
+        enabled,
+        keep_others: keepOthers,
       });
       if (!res.ok) {
         pushToast({ type: "error", title: t("detector.errSaveFailed") });
@@ -641,6 +649,7 @@ export function DetectorPanel({
       poll_interval_ms: DEFAULT_POLL_MS,
       min_poll_ms: MIN_POLL_MS,
       max_poll_ms: MAX_POLL_MS,
+      count_per_match: null,
     });
     setSettingsDirty(true);
   };
@@ -1159,6 +1168,22 @@ export function DetectorPanel({
                 />
               )}
 
+              {rightTab === "settings" && activeTemplates.length > 1 && (
+                <select
+                  value={activeTemplateIndex}
+                  onChange={(e) =>
+                    setPickedTemplateId(templates[Number(e.target.value)]?.template_db_id)
+                  }
+                  aria-label={t("detector.pickSettingsTemplate")}
+                  className="w-full mb-3 bg-bg-primary border border-border-input rounded-md px-2 py-1 text-sm text-text-primary outline-none focus:border-accent-blue/50"
+                >
+                  {activeTemplates.map(({ tmpl, index }) => (
+                    <option key={tmpl.template_db_id ?? index} value={index}>
+                      {tmpl.name || `Template ${index + 1}`}
+                    </option>
+                  ))}
+                </select>
+              )}
               {rightTab === "settings" && (
                 <DetectorSettings
                   template={activeTemplate ? { ...activeTemplate, ...templateDraft } : null}

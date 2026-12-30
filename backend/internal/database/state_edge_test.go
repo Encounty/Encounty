@@ -762,6 +762,7 @@ func TestTemplateDetectionSettingsRoundtrip(t *testing.T) {
 	minPollMs := 80
 	maxPollMs := 1500
 	hysteresisMode := "region"
+	countPerMatch := 2
 
 	st := state.AppState{
 		ActiveID: "p1",
@@ -786,6 +787,7 @@ func TestTemplateDetectionSettingsRoundtrip(t *testing.T) {
 							MinPollMs:        &minPollMs,
 							MaxPollMs:        &maxPollMs,
 							HysteresisMode:   &hysteresisMode,
+							CountPerMatch:    &countPerMatch,
 						},
 						{
 							ImageData: []byte{0x89, 0x50, 0x4e, 0x47},
@@ -826,6 +828,12 @@ func TestTemplateDetectionSettingsRoundtrip(t *testing.T) {
 	}
 	if tmpls[0].HysteresisMode == nil || *tmpls[0].HysteresisMode != hysteresisMode {
 		t.Errorf("HysteresisMode = %v, want %q", tmpls[0].HysteresisMode, hysteresisMode)
+	}
+	if tmpls[0].CountPerMatch == nil || *tmpls[0].CountPerMatch != countPerMatch {
+		t.Errorf("CountPerMatch = %v, want %d", tmpls[0].CountPerMatch, countPerMatch)
+	}
+	if tmpls[1].CountPerMatch != nil {
+		t.Errorf("CountPerMatch on second template = %d, want nil", *tmpls[1].CountPerMatch)
 	}
 	if tmpls[1].HysteresisMode != nil {
 		t.Errorf("HysteresisMode on second template = %q, want nil", *tmpls[1].HysteresisMode)

@@ -257,6 +257,10 @@ const docTemplate = `{
                     },
                     "score": {
                         "type": "number"
+                    },
+                    "template_db_id": {
+                        "description": "TemplateDBID names the template that matched. How much a match counts is\nread from its stored settings, not from the request.",
+                        "type": "integer"
                     }
                 },
                 "type": "object"
@@ -296,6 +300,9 @@ const docTemplate = `{
                     "cooldown_sec": {
                         "type": "integer"
                     },
+                    "count_per_match": {
+                        "type": "integer"
+                    },
                     "enabled": {
                         "type": "boolean"
                     },
@@ -304,6 +311,10 @@ const docTemplate = `{
                     },
                     "hysteresis_mode": {
                         "type": "string"
+                    },
+                    "keep_others": {
+                        "description": "KeepOthers leaves the other templates active when this one is enabled,\nso several can be watched at once. Only read together with Enabled.",
+                        "type": "boolean"
                     },
                     "max_poll_ms": {
                         "type": "integer"
@@ -1151,6 +1162,10 @@ const docTemplate = `{
                     },
                     "cooldown_sec": {
                         "description": "CooldownSec is this template's own minimum seconds between counts.\nnil falls back to a hardcoded default.",
+                        "type": "integer"
+                    },
+                    "count_per_match": {
+                        "description": "CountPerMatch is how many encounters one match of this template adds,\nso a double battle can count as two. nil means the hunt's own step.",
                         "type": "integer"
                     },
                     "enabled": {

@@ -91,7 +91,7 @@ func loadAllDetectorConfigs(db *sql.DB) (map[string]*state.DetectorConfig, error
 func loadAllDetectorTemplates(db *sql.DB, regions map[int64][]state.MatchedRegion) (map[string][]state.DetectorTemplate, error) {
 	templates := map[string][]state.DetectorTemplate{}
 	err := eachRow(db, `SELECT pokemon_id, id, name, sort_order, enabled, calibration, precision_val, hysteresis_factor,
-		consecutive_hits, cooldown_sec, poll_interval_ms, min_poll_ms, max_poll_ms, hysteresis_mode
+		consecutive_hits, cooldown_sec, poll_interval_ms, min_poll_ms, max_poll_ms, hysteresis_mode, count_per_match
 		FROM detector_templates ORDER BY pokemon_id, sort_order`, nil, func(rows *sql.Rows) error {
 		var pokemonID string
 		var t state.DetectorTemplate
@@ -99,14 +99,14 @@ func loadAllDetectorTemplates(db *sql.DB, regions map[int64][]state.MatchedRegio
 		var enabledInt int
 		var calibration sql.NullString
 		var precision, hysteresis sql.NullFloat64
-		var consecutiveHits, cooldownSec, pollIntervalMs, minPollMs, maxPollMs sql.NullInt64
+		var consecutiveHits, cooldownSec, pollIntervalMs, minPollMs, maxPollMs, countPerMatch sql.NullInt64
 		var hysteresisMode sql.NullString
 		if err := rows.Scan(&pokemonID, &t.TemplateDBID, &t.Name, &sortOrder, &enabledInt, &calibration, &precision, &hysteresis,
-			&consecutiveHits, &cooldownSec, &pollIntervalMs, &minPollMs, &maxPollMs, &hysteresisMode); err != nil {
+			&consecutiveHits, &cooldownSec, &pollIntervalMs, &minPollMs, &maxPollMs, &hysteresisMode, &countPerMatch); err != nil {
 			return err
 		}
 		applyTemplateNullables(&t, enabledInt, calibration, precision, hysteresis,
-			consecutiveHits, cooldownSec, pollIntervalMs, minPollMs, maxPollMs, hysteresisMode)
+			consecutiveHits, cooldownSec, pollIntervalMs, minPollMs, maxPollMs, countPerMatch, hysteresisMode)
 		if r, ok := regions[t.TemplateDBID]; ok {
 			t.Regions = r
 		} else {
@@ -122,7 +122,7 @@ func loadAllDetectorTemplates(db *sql.DB, regions map[int64][]state.MatchedRegio
 // the pointer semantics used by the frontend detection engine.
 func applyTemplateNullables(t *state.DetectorTemplate, enabledInt int, calibration sql.NullString,
 	precision, hysteresis sql.NullFloat64,
-	consecutiveHits, cooldownSec, pollIntervalMs, minPollMs, maxPollMs sql.NullInt64,
+	consecutiveHits, cooldownSec, pollIntervalMs, minPollMs, maxPollMs, countPerMatch sql.NullInt64,
 	hysteresisMode sql.NullString) {
 	enabled := enabledInt != 0
 	t.Enabled = &enabled
@@ -154,6 +154,10 @@ func applyTemplateNullables(t *state.DetectorTemplate, enabledInt int, calibrati
 	if maxPollMs.Valid {
 		v := int(maxPollMs.Int64)
 		t.MaxPollMs = &v
+	}
+	if countPerMatch.Valid {
+		v := int(countPerMatch.Int64)
+		t.CountPerMatch = &v
 	}
 	if hysteresisMode.Valid && hysteresisMode.String != "" {
 		t.HysteresisMode = &hysteresisMode.String

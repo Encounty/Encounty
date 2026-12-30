@@ -120,6 +120,10 @@ export interface TemplateData {
   maxPollMs?: number;
   /** This template's own hysteresis exit mode ("score" or "region"). Falls back to the score-based default when absent. */
   hysteresisMode?: "score" | "region";
+  /** Database id, reported with a match so the backend knows how much it counts. */
+  dbId?: number;
+  /** Encounters one match adds. Absent means the hunt's step. */
+  countPerMatch?: number;
 }
 
 // ---------------------------------------------------------------------------

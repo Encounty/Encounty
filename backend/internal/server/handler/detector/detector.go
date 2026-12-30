@@ -256,6 +256,9 @@ type matchSubmitRequest struct {
 	FrameDelta float64 `json:"frame_delta"`
 	// Category is the counting category that fired, empty for the default one.
 	Category string `json:"category"`
+	// TemplateDBID names the template that matched. How much a match counts is
+	// read from its stored settings, not from the request.
+	TemplateDBID int64 `json:"template_db_id"`
 	// MatchID identifies one confirmed match on the client. It stays the same
 	// across retries of the same match so the server can dedupe a request it
 	// already processed when the response was lost in transit.
@@ -316,18 +319,20 @@ func (h *handler) handleMatchSubmit(w http.ResponseWriter, r *http.Request, id s
 
 	sm.AppendDetectionLog(id, req.Score, req.Category)
 
-	count, ok := sm.Increment(id)
+	amount := matchAmount(pokemon, req.TemplateDBID)
+	count, ok := sm.IncrementBy(id, amount)
 	if !ok {
 		httputil.WriteError(w, http.StatusNotFound, errPokemonNotFound)
 		return
 	}
 
-	h.logEncounter(id, count, "detector")
+	h.logEncounter(id, amount, count, "detector")
 
 	h.deps.BroadcastState()
 	h.deps.Broadcast("encounter_added", map[string]any{
 		"pokemon_id": id,
 		"count":      count,
+		"delta":      amount,
 	})
 	h.deps.Broadcast("detector_match", map[string]any{
 		"pokemon_id": id,
@@ -341,27 +346,37 @@ func (h *handler) handleMatchSubmit(w http.ResponseWriter, r *http.Request, id s
 	})
 }
 
+// matchAmount returns how many encounters a match of the given template adds:
+// the template's own setting, else the hunt's step. An unknown template id
+// (deleted while the match was in flight) counts the step.
+func matchAmount(p *state.Pokemon, templateDBID int64) int {
+	if p.DetectorConfig != nil && templateDBID > 0 {
+		for _, tmpl := range p.DetectorConfig.Templates {
+			if tmpl.TemplateDBID == templateDBID && tmpl.CountPerMatch != nil {
+				return *tmpl.CountPerMatch
+			}
+		}
+	}
+	return max(p.Step, 1)
+}
+
 // logEncounter writes an encounter event to the database via the EncounterLogger.
-func (h *handler) logEncounter(pokemonID string, countAfter int, source string) {
+func (h *handler) logEncounter(pokemonID string, delta, countAfter int, source string) {
 	logger := h.deps.DetectorEncounterLogger()
 	if logger == nil {
 		return
 	}
 	st := h.deps.StateManager().GetState()
 	name := pokemonID
-	step := 1
 	var timerMs int64
 	for _, p := range st.Pokemon {
 		if p.ID == pokemonID {
 			name = p.Name
-			if p.Step > 0 {
-				step = p.Step
-			}
 			timerMs = state.TimerElapsedMs(p)
 			break
 		}
 	}
-	if err := logger.LogEncounter(pokemonID, name, step, countAfter, source, timerMs); err != nil {
+	if err := logger.LogEncounter(pokemonID, name, delta, countAfter, source, timerMs); err != nil {
 		slog.Warn("Failed to log encounter from detector", "pokemon_id", pokemonID, "error", err)
 	}
 }

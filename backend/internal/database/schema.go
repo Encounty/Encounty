@@ -275,6 +275,7 @@ var schemaV2 = []string{
 		min_poll_ms       INTEGER,
 		max_poll_ms       INTEGER,
 		hysteresis_mode   TEXT,
+		count_per_match   INTEGER,
 		FOREIGN KEY (pokemon_id) REFERENCES detector_configs(pokemon_id) ON DELETE CASCADE
 	)`,
 

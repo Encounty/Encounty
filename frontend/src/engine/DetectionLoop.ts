@@ -412,7 +412,11 @@ export class DetectionLoop {
       // Coarse early-exit threshold only (stop scanning once a template
       // scores well), the real per-template threshold is resolved below,
       // after detection, from the template that actually won each category.
-      precision: DEFAULT_PRECISION,
+      // Templates that count differently must all be compared, or a good match
+      // of the first would hide the better match of the second.
+      precision: this.templates.some((tmpl) => tmpl.countPerMatch !== undefined)
+        ? Infinity
+        : DEFAULT_PRECISION,
       crop: this.config.crop,
       changeThreshold: this.config.changeThreshold,
       previousFrame: this.previousFrameBuffer,
@@ -507,7 +511,7 @@ export class DetectionLoop {
     if (state.inHysteresis && !wasInHysteresis) {
       // Each category notifies the backend on its own confirmed match, so every
       // gameplay increments the shared counter once per encounter.
-      this.reportMatch(adjusted, frameDelta, category);
+      this.reportMatch(adjusted, frameDelta, category, this.templates[winnerIndex]?.dbId);
       this.snapshotRegionsOnEntry(category, settings, video);
     } else if (!state.inHysteresis && wasInHysteresis) {
       this.regionSnapshots.delete(category);
@@ -744,7 +748,12 @@ export class DetectionLoop {
    * score endpoint, because the frontend already confirmed the match
    * via its own consecutive-hits + hysteresis logic.
    */
-  private reportMatch(score: number, frameDelta: number, category: string): void {
+  private reportMatch(
+    score: number,
+    frameDelta: number,
+    category: string,
+    templateDbId?: number,
+  ): void {
     console.log(
       `[Detection] Match confirmed for ${this.pokemonId} (category="${category}"), reporting to backend`,
     );
@@ -754,7 +763,7 @@ export class DetectionLoop {
     // matchId is generated once per confirmed match and reused across retries so
     // the backend can dedupe a retried request that it already processed.
     const matchId = crypto.randomUUID();
-    void this.sendMatchWithRetry(matchId, score, frameDelta, category);
+    void this.sendMatchWithRetry(matchId, score, frameDelta, category, templateDbId);
   }
 
   /**
@@ -770,12 +779,20 @@ export class DetectionLoop {
     score: number,
     frameDelta: number,
     category: string,
+    templateDbId?: number,
   ): Promise<void> {
     const url = apiUrl(`/api/detector/${this.pokemonId}/match`);
     const backoffsMs = [150, 400, 800];
 
     for (let attempt = 0; attempt < MATCH_RETRY_ATTEMPTS; attempt += 1) {
-      const transient = await this.attemptMatchPost(url, matchId, score, frameDelta, category);
+      const transient = await this.attemptMatchPost(
+        url,
+        matchId,
+        score,
+        frameDelta,
+        category,
+        templateDbId,
+      );
       if (!transient) return;
       const isLastAttempt = attempt === MATCH_RETRY_ATTEMPTS - 1;
       if (isLastAttempt) break;
@@ -800,12 +817,19 @@ export class DetectionLoop {
     score: number,
     frameDelta: number,
     category: string,
+    templateDbId?: number,
   ): Promise<boolean> {
     try {
       const response = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ match_id: matchId, score, frame_delta: frameDelta, category }),
+        body: JSON.stringify({
+          match_id: matchId,
+          score,
+          frame_delta: frameDelta,
+          category,
+          template_db_id: templateDbId,
+        }),
       });
       return response.status >= 500;
     } catch {
