@@ -9,8 +9,8 @@
     "preview": "vite preview"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.3",
+    "@tailwindcss/vite": "^4.3.5",
     "tailwindcss": "^4.3.2",
-    "vite": "^8.3.7"
+    "vite": "^8.4.6"
   }
 }
