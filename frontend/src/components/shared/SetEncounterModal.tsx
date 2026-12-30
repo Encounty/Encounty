@@ -13,9 +13,11 @@ interface SetEncounterModalProps {
 /** Modal dialog to set the encounter count to an exact value. */
 export function SetEncounterModal({ pokemon, onSave, onClose }: Readonly<SetEncounterModalProps>) {
   const { t } = useI18n();
-  const [count, setCount] = useState(pokemon.encounters);
+  // Kept as text: a numeric state turns a cleared field into "0", and the next
+  // digits then land behind it ("0100").
+  const [draft, setDraft] = useState(String(pokemon.encounters));
 
-  const save = () => onSave(Math.max(0, count));
+  const save = () => onSave(Math.max(0, Number.parseInt(draft, 10) || 0));
 
   return (
     <ModalShell
@@ -44,8 +46,8 @@ export function SetEncounterModal({ pokemon, onSave, onClose }: Readonly<SetEnco
               id="encounter-count"
               type="number"
               min={0}
-              value={count}
-              onChange={(e) => setCount(Math.max(0, Number.parseInt(e.target.value, 10) || 0))}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
