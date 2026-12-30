@@ -28,6 +28,11 @@ export const BASE_SECTIONS: SectionDef[] = [
     icon: <Image className="w-4 h-4 text-accent-blue" />,
     tab: "appearance",
     keywords: [
+      "ton",
+      "sound",
+      "audio",
+      "lautstärke",
+      "volume",
       "sprite",
       "crisp",
       "pixel",

@@ -15,6 +15,7 @@ import { useCaptureService } from "../contexts/CaptureServiceContext";
 import { resolveSpriteSrc } from "../utils/sprites";
 import { startDetectionForPokemon, stopDetectionForPokemon } from "../engine/startDetection";
 import { recordEncounter } from "../utils/supportPrompt";
+import { notifyCount } from "../utils/countSound";
 
 // Tracks which pokemon were already marked as completed in the last state_update.
 // Used as a safety net so the detection loop is stopped even if the typed
@@ -27,6 +28,8 @@ interface EncounterAddedPayload {
   count: number;
   /** Encounters added, sent when it can differ from the hunt's step. */
   delta?: number;
+  /** Set to "detector" when the auto-detection counted it. */
+  source?: string;
 }
 
 /**
@@ -53,6 +56,8 @@ export function useWSMessageHandler(): (msg: WSMessage) => void {
         handleStateUpdate(msg.payload as AppState);
       } else if (msg.type === "encounter_added") {
         handleEncounterAdded(msg.payload as EncounterAddedPayload);
+      } else if (msg.type === "group_incremented") {
+        notifyCount(false);
       } else if (msg.type === "encounter_removed") {
         const rmPayload = msg.payload as { pokemon_id: string; count: number };
         const rmStep = appState?.pokemon.find((x) => x.id === rmPayload.pokemon_id)?.step;
@@ -227,6 +232,7 @@ export function useWSMessageHandler(): (msg: WSMessage) => void {
     // nudge. Manual "set encounters" broadcasts `encounter_set`, which never
     // reaches this handler, so it is naturally excluded.
     recordEncounter();
+    notifyCount(p.source === "detector");
     flashPokemon(p.pokemon_id);
     const step = appState?.pokemon.find((x) => x.id === p.pokemon_id)?.step;
     const effectiveStep = step && step > 0 ? step : 1;

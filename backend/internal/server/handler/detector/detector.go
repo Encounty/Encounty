@@ -333,6 +333,7 @@ func (h *handler) handleMatchSubmit(w http.ResponseWriter, r *http.Request, id s
 		"pokemon_id": id,
 		"count":      count,
 		"delta":      amount,
+		"source":     "detector",
 	})
 	h.deps.Broadcast("detector_match", map[string]any{
 		"pokemon_id": id,

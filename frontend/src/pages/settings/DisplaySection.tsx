@@ -1,6 +1,6 @@
 /**
  * DisplaySection.tsx: Appearance settings, meaning theme, UI language, zoom,
- * crisp sprites, reduced motion, duration format and the accent color picker.
+ * crisp sprites, reduced motion, duration format, count tone and the accent color picker.
  */
 
 import { Globe, Image, Sun, Moon } from "lucide-react";
@@ -8,6 +8,7 @@ import { Globe, Image, Sun, Moon } from "lucide-react";
 import { Settings as SettingsType, AccentColor, ACCENT_COLORS } from "../../types";
 import { useMotion, useDurationFormat } from "../../contexts/ThemeContext";
 import { UiZoomSetting } from "./UiZoomSetting";
+import { CountSoundSetting } from "./CountSoundSetting";
 import type { Locale } from "../../locales";
 import { Toggle } from "../../components/shared/Toggle";
 import { UiLanguageMenu } from "../../components/settings/UiLanguageMenu";
@@ -185,6 +186,10 @@ export function DisplaySection({
           color="bg-accent-blue/80"
         />
       </div>
+
+      <div className="border-t border-border-subtle/50" />
+
+      <CountSoundSetting t={t} />
 
       <div className="border-t border-border-subtle/50" />
 

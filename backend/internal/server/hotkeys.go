@@ -54,6 +54,7 @@ func (s *Server) handleHotkeyDecrement(id string) {
 func (s *Server) handleHotkeyGroupIncrement(groupID string) {
 	s.state.IncrementGroup(groupID)
 	s.state.ScheduleSave()
+	s.hub.BroadcastRaw("group_incremented", map[string]any{"group_id": groupID})
 	s.broadcastState()
 }
 
