@@ -23,7 +23,7 @@
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^17.1.9",
+    "react-i18next": "^17.1.13",
     "react-router": "^8.5.5",
     "recharts": "^3.11.3",
     "tesseract.js": "^7.0.0",
