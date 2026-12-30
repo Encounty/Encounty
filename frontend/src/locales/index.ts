@@ -14,6 +14,14 @@ import ja from "./ja.json";
 import it from "./it.json";
 import pt from "./pt.json";
 
+// useI18n() exposes t() with plain string keys and optional variables, so the
+// per-key variable check i18next enables by default since v27 cannot apply.
+declare module "i18next" {
+  interface CustomTypeOptions {
+    strictInterpolationChecks: false;
+  }
+}
+
 /** Languages where translations are machine-generated and not human-verified. */
 export const MACHINE_TRANSLATED_LOCALES = new Set(["en", "fr", "es", "ja", "it", "pt"]);
 
