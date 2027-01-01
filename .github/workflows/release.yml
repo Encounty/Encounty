@@ -185,7 +185,9 @@ jobs:
         if: steps.prerelease.outputs.is_pre != 'true' && steps.existing.outputs.exists != 'true'
         id: tagmsg
         run: |
-          TAG_MSG=$(git tag -l --format='%(contents)' "$VERSION")
+          # Only the body: the full contents would put the subject and the tag's
+          # SSH signature into the release notes.
+          TAG_MSG=$(git tag -l --format='%(contents:body)' "$VERSION")
           if [ -n "$TAG_MSG" ]; then
             EOF_MARKER=$(openssl rand -hex 8)
             echo "body<<${EOF_MARKER}" >> "$GITHUB_OUTPUT"
